@@ -94,12 +94,12 @@ function Home() {
     </section>
     <div className="ticker"><div>{[...feed, ...feed].map((f, i) => <span key={i}>💧 {f}</span>)}</div></div>
     <section className="sec"><Reveal><h2>The water is counting on us</h2></Reveal>
-      <div className="grid">{[[total, '', 'reports filed'], [resolved, '', 'issues resolved'], [lakes?.length || 0, '', 'lakes monitored'], [31, ' km²', 'Upper Lake alone']].map(([n, s, l], i) => <Reveal key={l} d={i * 120}><div className="card hov"><div className="big"><Count to={n} suffix={s} /></div><p className="muted">{l}</p></div></Reveal>)}</div></section>
+      <div className="grid">{[[total, '', 'reports filed'], [resolved, '', 'issues resolved'], [lakes?.length || 0, '', 'lakes monitored'], [1000, '+ yrs', 'since Raja Bhoj built the Upper Lake']].map(([n, s, l], i) => <Reveal key={l} d={i * 120}><div className="card hov"><div className="big"><Count to={n} suffix={s} /></div><p className="muted">{l}</p></div></Reveal>)}</div></section>
     <section className="dark"><div className="sec"><Reveal><h2>Report in three taps</h2></Reveal>
       <div className="grid steps">{[['Pick the lake', 'Choose from Bhopal’s monitored water bodies.'], ['Snap and describe', 'Pollution, encroachment or maintenance, with a photo as evidence.'], ['Watch it get fixed', 'Authorities triage, update status and leave notes you can read.']].map(([t, p], i) => <Reveal key={t} d={i * 150} className="step"><h3>{t}</h3><p className="muted">{p}</p></Reveal>)}</div>
       <div className="cta"><Link className="btn amber" to="/report">Start a report</Link></div></div></section>
     <section className="sec"><Reveal><h2>How healthy is each lake right now?</h2><p className="muted">Status comes from open citizen reports. Sensor readings are a demo feed.</p></Reveal>
-      <div className="grid">{lakes?.slice(0, 6).map((l, i) => <Reveal key={l._id} d={i * 100}><div className={`card hov lakecard ${l.status}`}><h3>{l.name}</h3><span className="pill"><span className={`dot ${l.status}`} />{l.status}</span> <span className="pill">{l.openReports} open</span><Sensors status={l.status} /></div></Reveal>)}</div>
+      <div className="grid">{lakes?.slice(0, 9).map((l, i) => <Reveal key={l._id} d={i * 100}><div className={`card hov lakecard ${l.status}`}><h3>{l.name}</h3><span className="pill"><span className={`dot ${l.status}`} />{l.status}</span> <span className="pill">{l.openReports} open</span> <span className="pill">{l.kind || 'Lake'}</span>{l.about && <p className="muted" style={{ fontSize: '.92rem', margin: '.7rem 0 0' }}>{l.about}</p>}<Sensors status={l.status} /></div></Reveal>)}</div>
       <div className="cta"><Link className="btn" to="/map">Open the live map</Link></div></section>
     <section className="dark"><div className="sec"><Reveal><h2>Why it matters</h2></Reveal><div className="grid">
       {[['🏙️', 'A city built around water', 'Bhopal is called the City of Lakes. Upper Lake supplies drinking water to a large share of residents.'], ['🚯', 'Small leaks, big damage', 'Garbage, sewage inflow and encroachment add up quietly until the lake shows it.'], ['🤝', 'You are the sensor network', 'No department can watch every shoreline. Citizens can.']].map(([e, t, p], i) => <Reveal key={t} d={i * 140}><div className="glass"><div style={{ fontSize: '2.4rem' }}>{e}</div><h3>{t}</h3><p className="muted">{p}</p></div></Reveal>)}</div></div></section>
@@ -116,12 +116,12 @@ function MapPage() {
         <TileLayer attribution="© OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><Fly pos={cur && [cur.lat, cur.lng]} />
         {lakes?.map((l) => <CircleMarker key={l._id} center={[l.lat, l.lng]} radius={sel === l._id ? 20 : 14} pathOptions={{ color: '#fff', weight: 3, fillColor: COLORS[l.status], fillOpacity: .95 }} eventHandlers={{ click: () => setSel(l._id) }}><Popup><b>{l.name}</b><br />{LABEL[l.status]}</Popup></CircleMarker>)}
       </MapContainer>
-      <div>{cur ? <div className={`card lakecard ${cur.status}`}><h3>{cur.name}</h3><p>{LABEL[cur.status]}<br />{cur.openReports} open reports · {cur.areaKm2} km²</p><Sensors status={cur.status} /><Link className="btn" to={`/reports?lake=${cur._id}`}>View reports</Link></div> : <div className="card">Select a lake on the map or from the list.</div>}
+      <div>{cur ? <div className={`card lakecard ${cur.status}`}><h3>{cur.name}</h3><p><b>{cur.kind || 'Lake'}</b>{cur.areaKm2 ? ` · about ${cur.areaKm2} km²` : ''}<br />{LABEL[cur.status]} · {cur.openReports} open reports</p>{cur.about && <p className="muted">{cur.about}</p>}<Sensors status={cur.status} /><Link className="btn" to={`/reports?lake=${cur._id}`}>View reports</Link></div> : <div className="card">Select a lake on the map or from the list.</div>}
         {lakes?.map((l) => <div key={l._id} className="card hov" style={{ cursor: 'pointer', padding: '.8rem 1rem', marginTop: '.6rem' }} onClick={() => setSel(l._id)}><span className={`dot ${l.status}`} />{l.name}</div>)}</div></div></div></>);
 }
 
 function ReportForm() {
-  const [lakes] = useLoad(() => api('/lakes')); const [f, setF] = useState({ lake: '', type: 'pollution', description: '' }); const [file, setFile] = useState(null);
+  const [lakes, lakesErr] = useLoad(() => api('/lakes')); const [f, setF] = useState({ lake: '', type: 'pollution', description: '' }); const [file, setFile] = useState(null);
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const nav = useNavigate();
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
@@ -132,6 +132,7 @@ function ReportForm() {
     <div className="wrap" style={{ maxWidth: 680 }}><form className="card" onSubmit={submit}>
       <label htmlFor="lake">Which lake?</label>
       <select id="lake" required value={f.lake} onChange={(e) => setF({ ...f, lake: e.target.value })}><option value="">Select a lake…</option>{lakes?.map((l) => <option key={l._id} value={l._id}>{l.name}</option>)}</select>
+      {lakesErr && <p className="err">Could not load lakes. The server may be waking up, please refresh in 30 seconds.</p>}{lakes && !lakes.length && <p className="err">No lakes found yet. Please try again in a minute.</p>}
       <label>What kind of issue?</label>
       <div className="chips">{[['pollution', '🛢️ Pollution'], ['encroachment', '🏗️ Encroachment'], ['maintenance', '🧹 Maintenance']].map(([t, n]) => <button type="button" key={t} className={`chip ${f.type === t ? 'on' : ''}`} onClick={() => setF({ ...f, type: t })}>{n}</button>)}</div>
       <label htmlFor="d">What did you see? <small className="muted">({f.description.length}/1000)</small></label>

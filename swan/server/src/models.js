@@ -9,6 +9,7 @@ export const User = model('User', new Schema({
 }, { timestamps: true }));
 export const Lake = model('Lake', new Schema({
   name: { type: String, required: true, unique: true }, lat: Number, lng: Number, areaKm2: Number,
+  kind: { type: String, default: 'Lake' }, about: String,
   status: { type: String, enum: ['critical', 'poor', 'moderate', 'good'], default: 'good' },
   statusLocked: { type: Boolean, default: false },
 }, { timestamps: true }));
