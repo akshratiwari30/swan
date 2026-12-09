@@ -89,7 +89,7 @@ function Home() {
       <div className="swan" aria-hidden>🦢</div>
       <div className="in"><Reveal><h1>Bhopal's lakes<br />are <em>talking.</em><br />Listen in.</h1>
         <p className="lead">Photograph pollution, encroachment or neglect at any lake. Authorities see it ranked by urgency. You see when it gets fixed.</p>
-        <p><Link className="btn amber" to="/report">Report an issue</Link> &nbsp; <Link className="btn ghost" to="/map">Explore the map</Link></p></Reveal></div>
+        <div className="cta"><Link className="btn amber" to="/report">Report an issue</Link><Link className="btn ghost" to="/map">Explore the map</Link></div></Reveal></div>
       <div className="waves"><Wave fill="#0e8a94" /><Wave fill="#59d6c9" /><Wave fill="#eaf6f3" /></div>
     </section>
     <div className="ticker"><div>{[...feed, ...feed].map((f, i) => <span key={i}>💧 {f}</span>)}</div></div>
@@ -97,13 +97,13 @@ function Home() {
       <div className="grid">{[[total, '', 'reports filed'], [resolved, '', 'issues resolved'], [lakes?.length || 0, '', 'lakes monitored'], [31, ' km²', 'Upper Lake alone']].map(([n, s, l], i) => <Reveal key={l} d={i * 120}><div className="card hov"><div className="big"><Count to={n} suffix={s} /></div><p className="muted">{l}</p></div></Reveal>)}</div></section>
     <section className="dark"><div className="sec"><Reveal><h2>Report in three taps</h2></Reveal>
       <div className="grid steps">{[['Pick the lake', 'Choose from Bhopal’s monitored water bodies.'], ['Snap and describe', 'Pollution, encroachment or maintenance, with a photo as evidence.'], ['Watch it get fixed', 'Authorities triage, update status and leave notes you can read.']].map(([t, p], i) => <Reveal key={t} d={i * 150} className="step"><h3>{t}</h3><p className="muted">{p}</p></Reveal>)}</div>
-      <p><Link className="btn amber" to="/report">Start a report</Link></p></div></section>
+      <div className="cta"><Link className="btn amber" to="/report">Start a report</Link></div></div></section>
     <section className="sec"><Reveal><h2>How healthy is each lake right now?</h2><p className="muted">Status comes from open citizen reports. Sensor readings are a demo feed.</p></Reveal>
       <div className="grid">{lakes?.slice(0, 6).map((l, i) => <Reveal key={l._id} d={i * 100}><div className={`card hov lakecard ${l.status}`}><h3>{l.name}</h3><span className="pill"><span className={`dot ${l.status}`} />{l.status}</span> <span className="pill">{l.openReports} open</span><Sensors status={l.status} /></div></Reveal>)}</div>
-      <p><Link className="btn" to="/map">Open the live map</Link></p></section>
+      <div className="cta"><Link className="btn" to="/map">Open the live map</Link></div></section>
     <section className="dark"><div className="sec"><Reveal><h2>Why it matters</h2></Reveal><div className="grid">
       {[['🏙️', 'A city built around water', 'Bhopal is called the City of Lakes. Upper Lake supplies drinking water to a large share of residents.'], ['🚯', 'Small leaks, big damage', 'Garbage, sewage inflow and encroachment add up quietly until the lake shows it.'], ['🤝', 'You are the sensor network', 'No department can watch every shoreline. Citizens can.']].map(([e, t, p], i) => <Reveal key={t} d={i * 140}><div className="glass"><div style={{ fontSize: '2.4rem' }}>{e}</div><h3>{t}</h3><p className="muted">{p}</p></div></Reveal>)}</div></div></section>
-    <section className="sec" style={{ textAlign: 'center' }}><Reveal><h2>Your one report can help revive a lake</h2><p><Link className="btn amber" to="/report">Submit a report</Link> &nbsp; <Link className="btn" to="/leaderboard">Play and compete</Link></p></Reveal></section>
+    <section className="sec" style={{ textAlign: 'center' }}><Reveal><h2>Your one report can help revive a lake</h2><div className="cta" style={{ justifyContent: "center" }}><Link className="btn amber" to="/report">Submit a report</Link><Link className="btn" to="/leaderboard">Play and compete</Link></div></Reveal></section>
   </>);
 }
 
@@ -192,17 +192,31 @@ function Leaderboard() {
 
 function Login() {
   const { login } = useAuth(); const nav = useNavigate();
-  const [mode, setMode] = useState('login'); const [f, setF] = useState({ name: '', email: '', password: '' }); const [err, setErr] = useState('');
+  const [mode, setMode] = useState('login'); const [f, setF] = useState({ name: '', email: '', password: '' });
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [show, setShow] = useState(false);
+  const reg = mode === 'register';
   const done = (r) => { login(r); nav(r.user.role === 'admin' ? '/admin' : '/report'); };
-  const go = async (e) => { e.preventDefault(); setErr(''); try { done(await api(`/auth/${mode === 'login' ? 'login' : 'register'}`, { method: 'POST', body: f })); } catch (x) { setErr(x.message); } };
-  return (<><div className="pagehead"><div><h1>{mode === 'login' ? 'Welcome back' : 'Join S.W.A.N.'}</h1></div></div>
-    <div className="wrap" style={{ maxWidth: 460 }}><form className="card" onSubmit={go}>
-      {mode === 'register' && <><label htmlFor="n">Name</label><input id="n" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></>}
-      <label htmlFor="e">Email</label><input id="e" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      <label htmlFor="pw">Password (8+ characters)</label><input id="pw" type="password" minLength="8" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-      {err && <p className="err">{err}</p>}<p><button className="btn">{mode === 'login' ? 'Sign in' : 'Create account'}</button></p>
-      <GoogleLogin onSuccess={async (c) => { try { done(await api('/auth/google', { method: 'POST', body: { credential: c.credential } })); } catch (x) { setErr(x.message); } }} onError={() => setErr('Google sign-in failed')} />
-      <p><button type="button" className="chip" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in'}</button></p></form></div></>);
+  const go = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try { done(await api(`/auth/${reg ? 'register' : 'login'}`, { method: 'POST', body: f })); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  return (<div className="auth">
+    <aside className="auth-art"><div className="ring" style={{ width: 300, height: 300, right: '-60px', top: '8%' }} /><div className="ring" style={{ width: 460, height: 460, right: '-140px', top: '-4%', animationDelay: '2.5s' }} />
+      <div style={{ position: 'relative', zIndex: 2 }}><div className="eyebrow">🦢 S.W.A.N.</div><h1>Every ripple<br />starts with <em>you.</em></h1>
+        <ul className="perks"><li>📍 Report lake problems in under a minute</li><li>📸 Add a photo as proof</li><li>🏆 Earn points and badges</li></ul></div>
+      <div className="waves"><Wave fill="#0e8a94" /><Wave fill="#59d6c9" /><Wave fill="#eaf6f3" /></div></aside>
+    <main className="auth-form"><form className="auth-card" onSubmit={go}>
+      <div className="seg" role="tablist"><button type="button" className={!reg ? 'on' : ''} onClick={() => { setMode('login'); setErr(''); }}>Sign in</button><button type="button" className={reg ? 'on' : ''} onClick={() => { setMode('register'); setErr(''); }}>Create account</button></div>
+      <h2 className="auth-title">{reg ? 'Join the lake watch' : 'Welcome back'}</h2>
+      <p className="muted" style={{ marginBottom: '1.4rem' }}>{reg ? 'Free, takes 20 seconds.' : 'Sign in to report issues and earn points.'}</p>
+      {reg && <div className="field"><label htmlFor="n">Full name</label><input id="n" autoComplete="name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Your name" /></div>}
+      <div className="field"><label htmlFor="e">Email</label><input id="e" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="you@example.com" /></div>
+      <div className="field"><label htmlFor="pw">Password</label><div className="pw"><input id="pw" type={show ? 'text' : 'password'} autoComplete={reg ? 'new-password' : 'current-password'} minLength="8" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} placeholder="At least 8 characters" /><button type="button" onClick={() => setShow(!show)} aria-label="Show or hide password">{show ? 'Hide' : 'Show'}</button></div></div>
+      {err && <div className="alert" role="alert">{err}</div>}
+      <button className="btn block" disabled={busy}>{busy ? 'Please wait…' : reg ? 'Create account' : 'Sign in'}</button>
+      <div className="or">or</div>
+      <div className="gbtn"><GoogleLogin width="280" shape="pill" text={reg ? 'signup_with' : 'signin_with'} onSuccess={async (c) => { try { done(await api('/auth/google', { method: 'POST', body: { credential: c.credential } })); } catch (x) { setErr(x.message); } }} onError={() => setErr('Google sign-in failed')} /></div>
+    </form></main></div>);
 }
 
 function Admin() {
